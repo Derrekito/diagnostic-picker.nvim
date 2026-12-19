@@ -1,0 +1,13 @@
+# diagnostic-picker.nvim: choose which diagnostics you see
+
+## Opening @lsp @lint
+n: <leader>dg     → Open the picker for this file's language {map:Diagnostic settings}
+:DiagnosticPickerDebug → Show where this buffer's settings come from
+
+## Inside the picker @lsp @lint
+j / k             → Move
+<Space>           → Turn an item on or off, or choose an option
+<Tab>             → Expand or collapse a category
+i                 → Type to filter; finds checks in collapsed categories too
+<CR>              → Save the settings and restart the language server
+<Esc>             → Close without changes
