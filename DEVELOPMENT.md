@@ -18,6 +18,9 @@ Use lazy.nvim with a local path:
 }
 ```
 
+`make hooks`, once per clone, checks syntax on commit and runs the tests
+(`make test`) on push.
+
 ## Iteration Workflow
 
 **Watch logs in a second terminal:**
