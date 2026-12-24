@@ -141,6 +141,7 @@ end
 
 function ClangdProvider.new(config)
   local self = Provider.new(config)
+  self.config_file = ".clangd"
   return setmetatable(self, ClangdProvider)
 end
 

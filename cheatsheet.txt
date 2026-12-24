@@ -9,5 +9,5 @@ j / k             → Move
 <Space>           → Turn an item on or off, or choose an option
 <Tab>             → Expand or collapse a category
 i                 → Type to filter; finds checks in collapsed categories too
-<CR>              → Save the settings and restart the language server
+<CR>              → Apply; asks before it writes .clangd or miss_hit.cfg
 <Esc>             → Close without changes

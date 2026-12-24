@@ -8,7 +8,7 @@ A language-agnostic Neovim plugin for managing LSP diagnostic settings via a Tel
 - Language-specific sections: compiler flags, linter categories, LSP plugin toggles
 - Expand clang-tidy categories to individual checks
 - Filter/search across all items including collapsed categories
-- Config files written automatically on apply; LSP restarted
+- Config files written on apply; LSP restarted
 - JSON-driven: add support for any language by dropping a config file
 
 ## Supported Languages
@@ -19,14 +19,20 @@ A language-agnostic Neovim plugin for managing LSP diagnostic settings via a Tel
 | Python   | pylsp    | LSP `workspace/didChangeConfiguration` |
 | Lua      | lua-ls   | LSP `workspace/didChangeConfiguration` |
 | Bash/Zsh | bash-ls  | LSP `workspace/didChangeConfiguration` |
+| MATLAB/Octave | mh_lint | `miss_hit.cfg` ([MISS_HIT](https://misshit.org)) |
+
+Settings sent with `didChangeConfiguration` last until the server stops; only
+`.clangd` and `miss_hit.cfg` are saved to disk.
 
 ## Installation
+
+Requires Neovim 0.11+ and [telescope.nvim](https://github.com/nvim-telescope/telescope.nvim).
 
 ### lazy.nvim
 
 ```lua
 {
-  "yourusername/diagnostic-picker.nvim",
+  "Derrekito/diagnostic-picker.nvim",
   dependencies = { "nvim-telescope/telescope.nvim" },
   config = function()
     require("diagnostic-picker").setup()
@@ -61,7 +67,8 @@ A language-agnostic Neovim plugin for managing LSP diagnostic settings via a Tel
 4. `Space` — toggle item on/off / select radio option
 5. `Tab` — expand/collapse a category to show individual checks
 6. Type to filter — collapsed categories are searched too
-7. `Enter` — write config and restart LSP
+7. `Enter` — apply. For C/C++ and MATLAB it asks whether to save to the project
+   file; "No" keeps only the severity filter, for this session
 8. `Esc` — close without changes
 
 ### Manual clangd settings (`.clangd-user.yaml`)
@@ -148,9 +155,9 @@ function MyProvider.new(config)
 end
 
 -- Write your tool's config file, restart LSP, etc.
-function MyProvider:apply_config(current_state)
-  -- current_state[ft]["item-name"] = true/false
-  -- current_state[ft]["__section_id"] = "selected-radio-value"
+function MyProvider:apply_config(current_state, bufnr)
+  -- current_state[bufnr]["item-name"] = true/false
+  -- current_state[bufnr]["__section_id"] = "selected-radio-value"
   return { success = true, message = "Updated config" }
 end
 
@@ -186,7 +193,8 @@ diagnostic-picker.nvim/
 │   ├── clangd.json
 │   ├── pylsp.json
 │   ├── lua-ls.json
-│   └── bash-ls.json
+│   ├── bash-ls.json
+│   └── mh-lint.json
 └── lua/diagnostic-picker/
     ├── init.lua                  # Entry point: setup(), show(), apply_config()
     ├── config.lua                # Plugin options
@@ -196,7 +204,10 @@ diagnostic-picker.nvim/
     ├── ui.lua                    # Telescope picker, keymaps, refresh logic
     └── providers/
         ├── clangd.lua            # ClangdProvider subclass
-        └── pylsp.lua             # PylspProvider subclass
+        ├── pylsp.lua             # PylspProvider subclass
+        ├── lua_ls.lua            # LuaLsProvider subclass
+        ├── bash_ls.lua           # BashLsProvider subclass
+        └── mh_lint.lua           # MhLintProvider subclass
 ```
 
 **Load order:** bundled `configs/` first, then `~/.config/nvim/diagnostic-picker/`.

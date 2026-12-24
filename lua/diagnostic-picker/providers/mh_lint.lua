@@ -7,7 +7,9 @@ local MhLintProvider = setmetatable({}, { __index = Provider })
 MhLintProvider.__index = MhLintProvider
 
 function MhLintProvider.new(config)
-  return setmetatable(Provider.new(config), MhLintProvider)
+  local self = setmetatable(Provider.new(config), MhLintProvider)
+  self.config_file = "miss_hit.cfg"
+  return self
 end
 
 -- Metric items use a different name than the miss_hit.cfg directive.

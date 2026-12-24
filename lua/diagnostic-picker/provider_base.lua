@@ -15,6 +15,9 @@ function Provider.new(config)
   self.lsp_name  = config.lsp_name
   self.filetypes = config.filetypes
   self.sections  = config.sections or {}
+  -- Name of the project file apply_config() writes; nil when settings are only
+  -- pushed to the running server.
+  self.config_file = nil
 
   -- Build fast lookup: section_id -> section, item_name -> {section, item}
   self._section_by_id   = {}
@@ -95,6 +98,31 @@ function Provider:get_language_options(bufnr)
     end
   end
   return opts
+end
+
+-- Store the user's choice for a radio or toggle item (Space in the picker).
+-- bufnr: the buffer the picker was opened for.
+function Provider:set_language_option(option_data, value, bufnr)
+  local state = require("diagnostic-picker.state").state
+  state[bufnr] = state[bufnr] or {}
+  local buf_state = state[bufnr]
+
+  for _, section in ipairs(self.sections) do
+    if section.kind == option_data.kind then
+      for _, item in ipairs(section.items or {}) do
+        if item.name == value then
+          if section.kind == "radio" then
+            buf_state["__" .. section.id] = value
+          else
+            local current = buf_state[value]
+            if current == nil then current = item.default ~= false end
+            buf_state[value] = not current
+          end
+          return
+        end
+      end
+    end
+  end
 end
 
 -- Return all items in a section by id (for expand_category fallback)
@@ -226,9 +254,9 @@ function Provider:restart_lsp(bufnr)
   if bufnr then opts.bufnr = bufnr end
   local clients = vim.lsp.get_clients(opts)
   for _, client in ipairs(clients) do
-    -- false = graceful shutdown (sends LSP shutdown request before exit).
-    -- true would send SIGKILL immediately, causing clangd to log exit code 1.
-    vim.lsp.stop_client(client.id, false)
+    -- No force: sends the LSP shutdown request before exit. Forcing kills the
+    -- server immediately, causing clangd to log exit code 1.
+    client:stop()
   end
   -- Delay restart to give the client time to finish shutting down.
   -- LspStart is provided by nvim-lspconfig; fall back to re-firing the
@@ -258,8 +286,11 @@ function Provider:apply_lsp_settings(settings, bufnr)
     return { success = true, message = self.lsp_name .. " not running — settings apply on next open" }
   end
   for _, client in ipairs(clients) do
-    client.config.settings = vim.tbl_deep_extend("force", client.config.settings or {}, settings)
-    client.notify("workspace/didChangeConfiguration", { settings = client.config.settings })
+    -- client.settings, not client.config.settings: servers such as lua_ls ignore
+    -- the pushed payload and ask for workspace/configuration, which Neovim
+    -- answers from client.settings.
+    client.settings = vim.tbl_deep_extend("force", client.settings or {}, settings)
+    client:notify("workspace/didChangeConfiguration", { settings = client.settings })
   end
   return { success = true, message = "Updated " .. self.lsp_name .. " settings" }
 end

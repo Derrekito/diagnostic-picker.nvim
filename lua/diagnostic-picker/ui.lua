@@ -271,7 +271,7 @@ M.show = function(opts)
   end
 
   pickers.new(opts, {
-    prompt_title = "Diagnostic Settings (Space=toggle, Tab=expand, Enter=close & choose save, Esc=cancel)",
+    prompt_title = "Diagnostic Settings (Space=toggle, Tab=expand, Enter=apply, Esc=cancel)",
     finder = make_finder(false),
     sorter = conf.generic_sorter(opts),
     selection_strategy = "row",
@@ -291,8 +291,10 @@ M.show = function(opts)
         end,
       })
 
-      -- On Enter: close the picker, then ask whether to persist to .clangd.
-      --   Yes -> save_config (writes .clangd + restarts clangd)
+      -- On Enter: close the picker, then apply. A provider that writes a project
+      -- file (.clangd, miss_hit.cfg) asks first; one that only pushes settings to
+      -- the running server has nothing to save, so it applies directly.
+      --   Yes -> save_config (writes the file, restarts or re-lints)
       --   No  -> apply_config (session only — changes apply now but aren't saved)
       --   Cancel -> do nothing
       -- The confirm() is deferred (vim.schedule) so it runs AFTER telescope has
@@ -304,14 +306,19 @@ M.show = function(opts)
         actions.close(prompt_bufnr)
         vim.schedule(function()
           local dp = require("diagnostic-picker")
+          if not provider then
+            return dp.apply_config()
+          elseif not provider.config_file then
+            return dp.save_config(original_bufnr)
+          end
           local ok, choice = pcall(vim.fn.confirm,
-            "Save diagnostic settings to .clangd?",
+            "Save diagnostic settings to " .. provider.config_file .. "?",
             "&Yes\n&No (session only)\n&Cancel", 1)
           if not ok then return end  -- dialog interrupted; leave state as-is
           if choice == 1 then
             dp.save_config(original_bufnr)
           elseif choice == 2 then
-            dp.apply_config(original_bufnr)
+            dp.apply_config()
           end
         end)
       end)

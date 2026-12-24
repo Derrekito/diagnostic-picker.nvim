@@ -69,7 +69,7 @@ JSON config file
 {
   severities = { ERROR=true, WARN=true, INFO=true, HINT=true },
   expanded   = { ["modernize-*"] = true },   -- which categories are open
-  cpp = {                                     -- per-filetype key
+  [12] = {                                    -- per-buffer key (bufnr)
     ["modernize-use-auto"]  = false,          -- individual check toggled off
     ["__cpp_standard"]      = "c++20",        -- radio selection (prefix __)
     ["-Wall"]               = true,           -- compiler flag toggle
@@ -114,7 +114,8 @@ Provider (provider_base.lua)
 
 | Method | Default behaviour |
 |--------|-------------------|
-| `apply_config(state)` | raises error — must override |
+| `apply_config(state, bufnr)` | pushes `lsp_settings` sections to the server |
+| `set_language_option(option, value, bufnr)` | stores a radio/toggle choice |
 | `expand_category(name)` | returns `{}` |
 | `get_categories()` | returns items from `kind=category` sections |
 | `get_language_options()` | returns items from radio/toggle sections |
@@ -127,8 +128,7 @@ Provider (provider_base.lua)
 |-----|--------|
 | `Space` | Toggle item |
 | `Tab` | Expand/collapse category |
-| `Enter` | Apply severity filter for this session (no file I/O) |
-| `gs` | Save provider config to disk + restart LSP |
+| `Enter` | Apply; asks first if the provider writes a project file (`self.config_file`) |
 
 `save_config()` is also a public function users can bind externally:
 ```lua
@@ -158,9 +158,9 @@ function MyProvider.new(config)
   return setmetatable(Provider.new(config), MyProvider)
 end
 
-function MyProvider:apply_config(current_state)
-  local ft_state = current_state[self.filetypes[1]] or {}
-  -- read ft_state["item-name"], ft_state["__section_id"], etc.
+function MyProvider:apply_config(current_state, bufnr)
+  local buf_state = current_state[bufnr] or {}
+  -- read buf_state["item-name"], buf_state["__section_id"], etc.
   -- write config file / push LSP settings
   self:restart_lsp()
   return { success = true, message = "Done" }

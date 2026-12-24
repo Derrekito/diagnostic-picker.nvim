@@ -6,43 +6,8 @@ local config = require("diagnostic-picker.config")
 local provider_registry = require("diagnostic-picker.provider")
 local state = require("diagnostic-picker.state")
 
--- Setup function (called by user in config)
-M.setup = function(opts)
-  config.setup(opts or {})
-  local log = require("diagnostic-picker.log")
-
-  local ok, err = pcall(provider_registry.load_providers)
-  if not ok then
-    log.error("failed to load providers: " .. tostring(err))
-  else
-    log.debug("providers loaded")
-  end
-
-  -- Apply severity defaults immediately so diagnostics reflect config on startup
-  state.init_severities()
-  require("diagnostic-picker").apply_config()
-
-  -- :DiagnosticPickerDebug — print where the current buffer's state comes from
-  -- (resolved root, .clangd vs JSON defaults, per-category source). Works whether
-  -- or not file logging (config.debug) is enabled.
-  vim.api.nvim_create_user_command("DiagnosticPickerDebug", function()
-    local bufnr = vim.api.nvim_get_current_buf()
-    local provider = provider_registry.get_for_filetype(vim.bo[bufnr].filetype)
-    local lines = log.report_config_source(provider, bufnr)
-    vim.api.nvim_echo(vim.tbl_map(function(l) return { l .. "\n" } end, lines), true, {})
-  end, { desc = "diagnostic-picker: report config source (file vs defaults) for current buffer" })
-end
-
--- Show the diagnostic picker
-M.show = function(opts)
-  -- Lazy-load UI module
-  local ui = require("diagnostic-picker.ui")
-  ui.show(opts)
-end
-
 -- Apply severity filter to vim diagnostics (session-only, no file I/O).
--- bufnr: the buffer to scope the config to (nil = global/all buffers)
-local function apply_severities(bufnr)
+local function apply_severities()
   local enabled = {}
   local sev = vim.diagnostic.severity
 
@@ -75,13 +40,45 @@ local function apply_severities(bufnr)
   vim.diagnostic.config(diag_opts)
 end
 
+-- Setup function (called by user in config)
+M.setup = function(opts)
+  config.setup(opts or {})
+  local log = require("diagnostic-picker.log")
+
+  local ok, err = pcall(provider_registry.load_providers)
+  if not ok then
+    log.error("failed to load providers: " .. tostring(err))
+  else
+    log.debug("providers loaded")
+  end
+
+  -- Apply severity defaults immediately so diagnostics reflect config on startup
+  state.init_severities()
+  apply_severities()
+
+  -- :DiagnosticPickerDebug — print where the current buffer's state comes from
+  -- (resolved root, .clangd vs JSON defaults, per-category source). Works whether
+  -- or not file logging (config.debug) is enabled.
+  vim.api.nvim_create_user_command("DiagnosticPickerDebug", function()
+    local bufnr = vim.api.nvim_get_current_buf()
+    local provider = provider_registry.get_for_filetype(vim.bo[bufnr].filetype)
+    local lines = log.report_config_source(provider, bufnr)
+    vim.api.nvim_echo(vim.tbl_map(function(l) return { l .. "\n" } end, lines), true, {})
+  end, { desc = "diagnostic-picker: report config source (file vs defaults) for current buffer" })
+end
+
+-- Show the diagnostic picker
+M.show = function(opts)
+  -- Lazy-load UI module
+  local ui = require("diagnostic-picker.ui")
+  ui.show(opts)
+end
+
 -- Enter in picker: apply severity filter for this session only.
 -- Language-specific settings (compile flags, clang-tidy checks) are kept
 -- in memory and reflected in the picker but NOT written to disk.
--- bufnr: the buffer that was active when the picker opened (nil = current buf)
-M.apply_config = function(bufnr)
-  bufnr = bufnr or vim.api.nvim_get_current_buf()
-  apply_severities(bufnr)
+M.apply_config = function()
+  apply_severities()
   print("Diagnostic filter applied (session only — use save_config() to persist)")
 end
 
@@ -97,7 +94,7 @@ M.save_config = function(bufnr)
   else
     bufnr, ft = provider_registry.resolve_target_buf()
   end
-  apply_severities(bufnr)
+  apply_severities()
 
   local provider = provider_registry.get_for_filetype(ft)
 
