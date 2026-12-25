@@ -315,6 +315,9 @@ M.show = function(opts)
             "Save diagnostic settings to " .. provider.config_file .. "?",
             "&Yes\n&No (session only)\n&Cancel", 1)
           if not ok then return end  -- dialog interrupted; leave state as-is
+          -- Clear the dialog, or the result message lands below it and Neovim
+          -- asks for Enter.
+          vim.cmd.redraw()
           if choice == 1 then
             dp.save_config(original_bufnr)
           elseif choice == 2 then

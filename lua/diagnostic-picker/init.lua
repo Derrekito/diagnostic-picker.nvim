@@ -79,7 +79,7 @@ end
 -- in memory and reflected in the picker but NOT written to disk.
 M.apply_config = function()
   apply_severities()
-  print("Diagnostic filter applied (session only — use save_config() to persist)")
+  print("Diagnostic filter applied (this session only)")
 end
 
 -- Write provider config to disk and restart the LSP.
