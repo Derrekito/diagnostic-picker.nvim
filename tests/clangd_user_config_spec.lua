@@ -237,4 +237,20 @@ describe("clangd user-config merge", function()
     assert.is_false(provider:reimport_user_config(dir))
     assert.equals(hand, read_file(dir .. "/.clangd"), "hand-written file untouched")
   end)
+
+  it("reports a save in one short line, so no Press ENTER prompt appears", function()
+    local dir = make_tmpdir()
+    local provider, bufnr = make_provider(), make_buf()
+    with_cwd(dir, function()
+      -- first save migrates a hand-written file, the longest message
+      write_file(dir .. "/.clangd", "CompileFlags:\n  Add: [-DX]\n")
+      for _ = 1, 2 do
+        local msg = provider:apply_config({ [bufnr] = {} }, bufnr).message
+        assert.is_nil(msg:find("\n"), msg)
+        -- 80 columns, minus what 'showcmd' and 'ruler' reserve
+        assert.is_true(#msg <= 68, #msg .. " columns: " .. msg)
+        assert.is_truthy(msg:find("Updated .clangd", 1, true), msg)
+      end
+    end)
+  end)
 end)

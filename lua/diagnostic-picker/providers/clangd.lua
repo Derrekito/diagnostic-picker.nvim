@@ -670,11 +670,11 @@ function ClangdProvider:apply_config(current_state, bufnr)
 
   self:restart_lsp(bufnr)
 
-  local message = (existing and "Updated" or "Created") .. " " .. clangd_path
-    .. "\nC++ standard: " .. cpp_std
-    .. "\nDisabled checks: " .. #remove_checks
+  -- One short line: anything longer makes Neovim ask for Enter on every save.
+  local message = ("%s .clangd (%s, %d checks off)"):format(
+    existing and "Updated" or "Created", cpp_std, #remove_checks)
   if migrated then
-    message = message .. "\nMigrated hand-written .clangd to " .. user_path
+    message = "Updated .clangd; the old one is now " .. USER_FILE
   end
   return { success = true, message = message }
 end

@@ -248,6 +248,12 @@ local function relint()
   if ok then lint.try_lint() end
 end
 
+-- One short line: anything longer makes Neovim ask for Enter on every save.
+local function summary(what, result)
+  return ("%s (%s, %d rules, %d metrics off)"):format(
+    what, result.dialect, result.suppressed_count, result.disabled_metric_count)
+end
+
 function MhLintProvider:apply_config(current_state, bufnr)
   local result = self:build_cfg_lines(current_state, bufnr)
 
@@ -262,10 +268,7 @@ function MhLintProvider:apply_config(current_state, bufnr)
 
   return {
     success = true,
-    message = "Wrote " .. result.cfg_path
-      .. "\nDialect: " .. result.dialect
-      .. "\nSuppressed rules: " .. result.suppressed_count
-      .. "\nDisabled metrics: " .. result.disabled_metric_count,
+    message = summary("Wrote miss_hit.cfg", result),
   }
 end
 
@@ -314,10 +317,7 @@ function MhLintProvider:apply_session(current_state, bufnr)
 
   return {
     success = true,
-    message = "Session config applied (temp miss_hit.cfg)"
-      .. "\nDialect: " .. result.dialect
-      .. "\nSuppressed rules: " .. result.suppressed_count
-      .. "\nDisabled metrics: " .. result.disabled_metric_count,
+    message = summary("Session only: miss_hit.cfg", result),
   }
 end
 
